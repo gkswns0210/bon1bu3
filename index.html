@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>본1부3</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<h1>본1부3</h1>
+
+<section>
+  <label>종류</label>
+  <select id="type">
+    <option>본1부1</option>
+    <option>본1부2</option>
+    <option selected>본1부3</option>
+  </select>
+
+  <label>구분</label>
+  <select id="size">
+    <option value="4">4인</option>
+    <option value="8">8인</option>
+    <option value="16">16인</option>
+  </select>
+</section>
+
+<section>
+  <label>딜/폿 입력</label>
+  <input id="partyInput" placeholder="ㄷㄷㄷㅍ" />
+  <button onclick="generate()">검증 & 생성</button>
+</section>
+
+<section>
+  <pre id="result"></pre>
+  <button onclick="copyResult()">결과 복사</button>
+</section>
+
+<section>
+  <button onclick="randomParty()">랜덤 파티명</button>
+  <button onclick="randomPassword()">랜덤 비밀번호</button>
+  <div id="randomResult"></div>
+</section>
+
+<script src="script.js"></script>
+</body>
+</html>
