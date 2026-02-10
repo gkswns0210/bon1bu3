@@ -2,46 +2,171 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <title>본1부3</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>본1부3 레이드 분배기</title>
+  <style>
+    body { background:#fff; color:#222; font-family: Arial, sans-serif; padding:20px; }
+    h1 { color:#444; }
+    button { margin:5px 0; padding:8px 12px; cursor:pointer; }
+    textarea { width: 100%; height: 80px; font-family: monospace; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: center; }
+    .본 { color: blue; font-weight: bold; }
+    .부 { color: red; font-weight: bold; }
+  </style>
 </head>
 <body>
+  <h1>본1부3 레이드 분배기</h1>
 
-<h1>본1부3</h1>
+  <div>
+    <label>종류:</label>
+    <button id="type1">본1부1</button>
+    <button id="type3" style="font-weight:bold;">본1부3</button>
+  </div>
+  <div style="margin-top:10px;">
+    <label>구분:</label>
+    <button data-size="4">4인</button>
+    <button data-size="8">8인</button>
+    <button data-size="16" style="font-weight:bold;">16인</button>
+  </div>
 
-<section>
-  <label>종류</label>
-  <select id="type">
-    <option>본1부1</option>
-    <option>본1부2</option>
-    <option selected>본1부3</option>
-  </select>
+  <h3>파티 입력 (각 줄에 딜/폿 조합, 예: ㄷㄷㄷㅍ)</h3>
+  <div style="display: grid; grid-template-columns: repeat(2,1fr); gap: 15px;">
+    <div>
+      <label>파티 1</label><br />
+      <textarea id="party1"></textarea>
+    </div>
+    <div>
+      <label>파티 2</label><br />
+      <textarea id="party2"></textarea>
+    </div>
+    <div>
+      <label>파티 3</label><br />
+      <textarea id="party3"></textarea>
+    </div>
+    <div>
+      <label>파티 4</label><br />
+      <textarea id="party4"></textarea>
+    </div>
+  </div>
 
-  <label>구분</label>
-  <select id="size">
-    <option value="4">4인</option>
-    <option value="8">8인</option>
-    <option value="16">16인</option>
-  </select>
-</section>
+  <button style="margin-top:20px;" id="distributeBtn">분배하기</button>
 
-<section>
-  <label>딜/폿 입력</label>
-  <input id="partyInput" placeholder="ㄷㄷㄷㅍ" />
-  <button onclick="generate()">검증 & 생성</button>
-</section>
+  <h2>결과</h2>
+  <div id="results"></div>
 
-<section>
-  <pre id="result"></pre>
-  <button onclick="copyResult()">결과 복사</button>
-</section>
+  <script>
+    // 기본 딜/폿 규칙
+    const rules = {
+      4: { d: 3, p: 1 },
+      8: { d: 6, p: 2 },
+      16:{ d:12, p: 4 }
+    };
 
-<section>
-  <button onclick="randomParty()">랜덤 파티명</button>
-  <button onclick="randomPassword()">랜덤 비밀번호</button>
-  <div id="randomResult"></div>
-</section>
+    // (본) 표시 이동 함수
+    function add본Marker(party, pos) {
+      return party.map((c, i) => i === pos ? '(본)' + c : c);
+    }
 
-<script src="script.js"></script>
+    // 입력 체크 함수
+    function validateParty(text, size) {
+      if (!text) return false;
+      const lines = text.trim().split('\n').filter(l => l.trim() !== '');
+      if (lines.length === 0) return false;
+
+      for (const line of lines) {
+        const chars = [...line.trim()];
+        if (chars.length !== size) return false;
+
+        const d = chars.filter(c => c === 'ㄷ').length;
+        const p = chars.filter(c => c === 'ㅍ').length;
+        if (d !== rules[size].d || p !== rules[size].p) return false;
+      }
+      return true;
+    }
+
+    // 회차, 부차 생성 (본1부3 기준) - 예시 간략화
+    function generateRounds(parties, size) {
+      const rounds = [];
+      const partyCount = parties.length;
+
+      for (let round = 0; round < size; round++) {
+        for (let sub = 0; sub < size; sub++) {
+          let roundResult = [];
+          for (let i = 0; i < partyCount; i++) {
+            const partyLines = parties[i].trim().split('\n');
+            let line = partyLines[(round + i) % partyLines.length].split('');
+            // (본)은 한 파티당 한명씩 위치 이동, 여기선 부차 역할
+            line = add본Marker(line, sub);
+            roundResult.push({ partyIndex: i+1, line: line.join('') });
+          }
+          rounds.push({ round: round+1, sub: sub+1, data: roundResult });
+        }
+      }
+      return rounds;
+    }
+
+    // 결과 표시 함수
+    function showResults(rounds) {
+      const container = document.getElementById('results');
+      container.innerHTML = '';
+
+      rounds.forEach(r => {
+        const title = document.createElement('h3');
+        title.textContent = `${r.round} 회차 - 부차 ${r.sub}`;
+        container.appendChild(title);
+
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        const trHead = document.createElement('tr');
+        ['파티', '딜/폿'].forEach(t => {
+          const th = document.createElement('th');
+          th.textContent = t;
+          trHead.appendChild(th);
+        });
+        thead.appendChild(trHead);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        r.data.forEach(d => {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td');
+          td1.textContent = `파티 ${d.partyIndex}`;
+          const td2 = document.createElement('td');
+          // 본, 부 표시 색칠 처리
+          td2.innerHTML = d.line.replace(/\(본\)/g, '<span class="본">(본)</span>').replace(/\(부[0-9]\)/g, '<span class="부">$&</span>');
+          tr.appendChild(td1);
+          tr.appendChild(td2);
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+
+        container.appendChild(table);
+      });
+    }
+
+    document.getElementById('distributeBtn').onclick = () => {
+      const size = 16; // 현재 16인 고정, 버튼 클릭 등으로 변경 가능하게 확장 가능
+      const parties = [
+        document.getElementById('party1').value,
+        document.getElementById('party2').value,
+        document.getElementById('party3').value,
+        document.getElementById('party4').value
+      ];
+
+      // 파티 입력 검증
+      for (let i = 0; i < parties.length; i++) {
+        if (!validateParty(parties[i], size)) {
+          alert(`파티 ${i+1} 입력 오류: 인원수 또는 딜/폿 비율을 확인하세요.`);
+          return;
+        }
+      }
+
+      // 분배 생성
+      const rounds = generateRounds(parties, size);
+
+      // 결과 표시
+      showResults(rounds);
+    };
+  </script>
 </body>
 </html>
